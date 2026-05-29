@@ -1,0 +1,25 @@
+# Build artifacts
+O/
+*.o
+compress
+decompress
+query
+multiquery
+multicompress
+
+# macOS
+.DS_Store
+*.dSYM/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Compressed output (example runs)
+output/
+output_single/
+output_batch/
+restored_*.log
+*.log.idx/
