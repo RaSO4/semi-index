@@ -1,8 +1,8 @@
-# LogIndex
+# Semi Index
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**LogIndex** is a log compression, indexing, and query system for semi-structured logs. It automatically extracts log templates, encodes dictionaries, inverted indexes, and data tables in a layered format, and stores them with [Zstandard](https://github.com/facebook/zstd) compression.
+**Semi Index** is a log compression, indexing, and query system for semi-structured logs. It automatically extracts log templates, encodes dictionaries, inverted indexes, and data tables in a layered format, and stores them with [Zstandard](https://github.com/facebook/zstd) compression.
 
 
 
@@ -74,7 +74,7 @@ The `Sample/` directory contains five Hadoop HDFS log files (`0.log`–`4.log`).
 
 All commands below are run from the project root (the directory containing the `Makefile`).
 
-> **Log block size:** In production, logs are typically split into **64 MB** blocks before compression. At this size, LogIndex achieves favorable compression ratios (roughly **20×–200×**, depending on log type and content). The bundled `Sample/` files are only ~1 MB each for quick demonstration; smaller blocks yield lower compression ratios and are not representative of production performance.
+> **Log block size:** In production, logs are typically split into **64 MB** blocks before compression. At this size, Semi Index achieves favorable compression ratios (roughly **20×–200×**, depending on log type and content). The bundled `Sample/` files are only ~1 MB each for quick demonstration; smaller blocks yield lower compression ratios and are not representative of production performance.
 
 ### 1. Compress a single log file
 
@@ -105,7 +105,7 @@ output_single/
 ├── meta
 ├── dict
 ├── indexPostingList
-├── abstract
+├── ab
 ├── unit
 ├── table
 └── extra
@@ -114,12 +114,18 @@ output_single/
 | Flag | Description |
 |------|-------------|
 | `-I` | Input log file path (required) |
-| `-O` | Output directory; must end with `/` (required) |
+| `-O` | Output directory; **must end with `/`** (required) |
 | `-L` | ZSTD compression level (default 10) |
 
 ### 2. Query a single log file
 
-Query the compressed archive. LogIndex matches your input against extracted templates using the same delimiter rules as compression:
+Query the compressed archive. Semi Index matches your input against extracted templates using the same delimiter rules as compression.
+
+| Flag | Description |
+|------|-------------|
+| `-I` | Compressed archive directory; **must end with `/`** (required) |
+| `-R` | Print full matching log lines instead of line numbers |
+| `-O` | Write results to a file instead of stdout |
 
 ```bash
 echo "INFO org.apache.hadoop.hdfs.server.datanode.DataNode" | ./query -I output_single/
@@ -144,7 +150,7 @@ Interactive mode — type queries on stdin, enter `end` to quit:
 ./query -I output_single/
 ```
 
-> **Token matching:** LogIndex only matches **complete tokens**, not substrings. Query terms must align exactly with a token as produced by the delimiter-based tokenizer. For example, if a log line contains the token `block` (i.e. `\tblock\t` after tokenization), you must query `block` — querying `blo` will not match.
+> **Token matching:** Semi Index only matches **complete tokens**, not substrings. Query terms must align exactly with a token as produced by the delimiter-based tokenizer. For example, if a log line contains the token `block` (i.e. `\tblock\t` after tokenization), you must query `block` — querying `blo` will not match.
 
 ### 3. Decompress a single log file
 
@@ -155,13 +161,17 @@ Fully restore the original log and verify line count:
 wc -l restored.log Sample/1.log    # both should show 3961
 ```
 
+`-I` must end with `/` (same as query).
+
 ### 4. Batch compression
 
-`multicompress` expects input files named `{id}.log` (e.g. `0.log`, `1.log`, …) in a directory. The `Sample/` layout matches this convention:
+`multicompress` expects input files named `{id}.log` (e.g. `0.log`, `1.log`, …) in a directory. The `Sample/` layout matches this convention. **Warning:** it deletes the output directory (`-O`) before writing.
 
 ```bash
 ./multicompress -I Sample/ -O output_batch/ -L 10
 ```
+
+Both `-I` and `-O` must end with `/`.
 
 Expected output (abbreviated):
 
@@ -207,11 +217,11 @@ Key constants are defined in `constant.h`:
 
 | Constant | Default | Description |
 |----------|---------|-------------|
-| `DEFAULT_INDEX_BLOCK_SIZE` | $800$ | Block Size |
-| `DEFAULT_UNIT_BLOCK_RATIO` | $5$ | the ratio of Unit Size / Block Size |
-| `DEFAULT_COMPRESS_LEVEL` | $10$ | ZSTD compression level |
-| `DEFAULT_QUERY_OUTPUT_LIMIT` | $100$ | Maximum results per query |
-| `MAX_LINE_SIZE` | $10^6$ | Maximum length of a single log line |
+| `DEFAULT_INDEX_BLOCK_SIZE` | 800 | Block Size |
+| `DEFAULT_UNIT_BLOCK_RATIO` | 5 | the ratio of Unit Size / Block Size |
+| `DEFAULT_COMPRESS_LEVEL` | 10 | ZSTD compression level |
+| `DEFAULT_QUERY_OUTPUT_LIMIT` | 100 | Maximum results per query |
+| `MAX_LINE_SIZE` | 100000 | Maximum length of a single log line |
 
 
 
